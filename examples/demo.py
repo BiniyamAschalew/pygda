@@ -16,20 +16,26 @@ from pygda.utils import svd_transform
 
 parser = argparse.ArgumentParser()
 
+
 parser.add_argument('--nhid', type=int, default=64, help='hidden size')
-parser.add_argument('--device', type=str, default='cuda:3', help='specify cuda devices')
+parser.add_argument('--device', type=str, default='cuda:0', help='specify cuda devices')
 parser.add_argument('--source', type=str, default='DBLPv7', help='source domain data, DBLPv7/ACMv9/Citationv1')
 parser.add_argument('--target', type=str, default='ACMv9', help='target domain data, DBLPv7/ACMv9/Citationv1')
-
+parser.add_argument('--root', type=str, default='/data/biniyam/datasets/pygda_data', help='root path for loading data')
+ 
 args = parser.parse_args()
+
+
+# Global variables
+EPOCH = 200
 
 # load data 
 if args.source in {'DBLPv7', 'ACMv9', 'Citationv1'}:
-    path = osp.join(osp.dirname(osp.realpath(__file__)), '.', 'data/Citation', args.source)
+    path = osp.join(args.root, 'data/Citation', args.source)
     source_dataset = CitationDataset(path, args.source)
 
 if args.target in {'DBLPv7', 'ACMv9', 'Citationv1'}:
-    path = osp.join(osp.dirname(osp.realpath(__file__)), '.', 'data/Citation', args.target)
+    path = osp.join(args.root, 'data/Citation', args.target)
     target_dataset = CitationDataset(path, args.target)
 
 source_data = source_dataset[0].to(args.device)
@@ -38,13 +44,14 @@ target_data = target_dataset[0].to(args.device)
 num_features = source_data.x.size(1)
 num_classes = len(np.unique(source_data.y.cpu().numpy()))
 
+
 # choose a graph domain adaptation model
-model = A2GNN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
+# model = A2GNN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = UDAGCN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = GRADE(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = ASN(in_dim=num_features, hid_dim=args.nhid, hid_dim_vae=args.nhid, num_classes=num_classes, device=args.device)
 # model = SpecReg(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device, reg_mode=True)
-# model = GNN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
+model = GNN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device, epoch = 200)
 # model = StruRW(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = ACDNE(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = DANE(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
@@ -56,6 +63,9 @@ model = A2GNN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, d
 # model = CWGCN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = DMGNN(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
 # model = PairAlign(in_dim=num_features, hid_dim=args.nhid, num_classes=num_classes, device=args.device)
+
+print(f"\n\nTraining with model {model.__class__.__name__} on source {args.source} and target {args.target}\n\n")
+
 
 # train the model
 model.fit(source_data, target_data)
